@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartAvatar — live avatars for real machines</title>
+<meta name="description" content="SmartAvatar gives real machines a live digital twin: watch them, update them and keep them safe from anywhere, with nothing trusted by default. Deep tech from Delft, the Netherlands.">
+<meta property="og:title" content="SmartAvatar — live avatars for real machines">
+<meta property="og:description" content="Live digital twins for real machines, zero trust by design. Deep tech from Delft.">
+<meta name="theme-color" content="#020308">
+<link rel="icon" href="assets/spider-logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@300;400;600&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Concept: one spider, one web. Scroll moves the camera through nine chapters; every chapter carries one part of SmartAvatar.
+   Register: cinematic, moonlit. One accent (violet) marks what is live or interactive. */
+:root{
+ --bg:#020308;--ink:#E6E8EF;--ink2:#A3A9BC;--mut:#80899F;--vi:#A99CFF;--plate:rgba(8,10,22,.74);
+ --disp:'Antonio','Arial Narrow',sans-serif;--f:'Manrope',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+ --t-hero:clamp(84px,15vw,250px);--t-h2:clamp(54px,7.6vw,128px);--t-h3:clamp(26px,2.4vw,38px);--t-lead:clamp(17px,1.2vw,19px);--t-meta:11.5px;
+ --s-s:1rem;--s-m:1.5rem;--s-l:2.5rem;--s-xl:4rem;--pad:max(18px,3.2vw);
+ color-scheme:dark}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg);overflow-x:clip}
+body{font:400 16px/1.6 var(--f);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.lock{overflow:hidden}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--vi);outline-offset:3px;border-radius:4px}
+.mono{font:500 var(--t-meta)/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.skip{position:fixed;left:12px;top:-60px;z-index:200;background:#fff;color:#020308;padding:10px 16px;border-radius:999px;font-weight:600}.skip:focus{top:12px}
+
+/* stage, vignette and grain */
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.72) 100%)}
+.grain{position:fixed;inset:-50px;z-index:2;pointer-events:none;opacity:.5;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");animation:gr .5s steps(2) infinite}
+@keyframes gr{50%{transform:translate(30px,20px)}}
+html.nogl #stage{display:none}html.nogl body{background:radial-gradient(90% 70% at 60% 40%,#141a36,#020308)}
+
+/* loader */
+#loader{position:fixed;inset:0;z-index:100;background:radial-gradient(80% 70% at 50% 50%,#0b0f22,#020308 70%)}
+#ldSpider{position:absolute;inset:0;width:100%;height:100%}
+#loader .mono{position:absolute;left:50%;bottom:28px;transform:translateX(-50%)}
+
+/* chrome: logo top-left, HUD top-right, dock bottom-right */
+.logo{position:fixed;left:var(--pad);top:22px;z-index:60;display:flex;align-items:center;gap:10px;font:600 16px var(--f);letter-spacing:-.02em}
+.logo span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff}.logo img{width:28px;height:28px}
+.hud{position:fixed;right:var(--pad);top:28px;z-index:60;display:flex;gap:28px;pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.15,.7,.25,1)}
+.hud b{color:var(--vi);font-weight:500}
+.dock{position:fixed;right:var(--pad);bottom:20px;z-index:60;display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;background:rgba(10,12,26,.7);backdrop-filter:blur(14px)}
+.dock a{padding:10px 14px;border-radius:999px;font:600 12.5px var(--f);color:var(--ink2);text-transform:lowercase;transition:background .3s,color .3s,transform .3s cubic-bezier(.15,.7,.25,1),box-shadow .3s}
+.dock a:hover,.dock a.on{background:rgba(169,156,255,.3);color:#fff;transform:scale(1.04) translateZ(0)}
+.dock a.on{box-shadow:inset 0 0 0 1px rgba(169,156,255,.6),0 4px 18px rgba(169,156,255,.16)}
+.dock .cta{background:#fff;color:#020308;margin-left:4px}.dock .cta:hover,.dock .cta.on{background:var(--vi);color:#020308}
+@media (max-width:820px){.hud{display:none}.dock{left:10px;right:10px;bottom:10px;overflow-x:auto;scrollbar-width:none}.dock::-webkit-scrollbar{display:none}.dock a{padding:9px 10px;font-size:12px;white-space:nowrap}}
+
+/* chapters: scroll length + a sticky frame for the copy */
+main{position:relative;z-index:5}
+.chap{position:relative;height:var(--len,190vh)}
+.chap .fr{position:sticky;top:0;height:100vh;height:100svh;display:flex;padding:110px var(--pad) 96px;opacity:var(--o,1);transform:translateY(calc((1 - var(--o,1)) * 24px));pointer-events:none}
+.chap .fr a,.chap .fr button{pointer-events:auto}
+.blk{position:relative;z-index:1;max-width:min(560px,92vw);text-shadow:0 2px 12px rgba(0,0,0,.96),0 0 36px rgba(0,0,0,.82)}
+.blk::before{content:'';position:absolute;inset:-28px -36px;z-index:-1;pointer-events:none;background:radial-gradient(75% 90% at 25% 70%,rgba(2,3,8,.62),transparent 78%)}
+.blk.r::before{background:radial-gradient(75% 90% at 75% 70%,rgba(2,3,8,.62),transparent 78%)}
+#numbers .blk::before{background:radial-gradient(60% 130% at 50% 80%,rgba(2,3,8,.6),transparent 80%)}
+.blk.r{margin-left:auto;text-align:right}.blk.b{align-self:flex-end}.blk.c{margin:auto;text-align:center}
+.blk .mono{color:var(--vi)}
+h1,h2{font-family:var(--disp);font-weight:400;text-transform:uppercase;line-height:.86;letter-spacing:-.01em;color:#EDEEF3}
+h1{font-size:var(--t-hero);font-weight:300;margin-bottom:var(--s-s)}
+h2{font-size:var(--t-h2);margin:var(--s-s) 0 var(--s-m);text-wrap:balance}
+.lead{font-size:var(--t-lead);color:var(--ink);max-width:40ch;line-height:1.55}
+.blk.r .lead{margin-left:auto}
+.btns{display:flex;gap:10px;margin-top:var(--s-l);flex-wrap:wrap}.blk.r .btns{justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 20px;border-radius:999px;background:#fff;color:#020308;font:600 14px var(--f);text-transform:lowercase;transition:transform .35s cubic-bezier(.2,.7,.2,1),background .3s}
+.btn i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#020308;color:#fff;font-style:normal}
+.btn:hover{transform:translateY(-2px);background:var(--vi)}
+.btn.o{background:rgba(255,255,255,.08);color:var(--ink);backdrop-filter:blur(10px)}.btn.o i{background:var(--vi);color:#020308}.btn.o:hover{background:rgba(169,156,255,.2)}
+/* lists inside chapters */
+.list{list-style:none;margin-top:var(--s-l);display:grid;gap:4px}
+.list li{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:baseline;padding:10px 0;color:var(--ink2);transition:color .4s}
+.list li em{font:500 11px var(--mono);font-style:normal;color:var(--mut)}
+.list li b{font:500 var(--t-h3)/1.1 var(--disp);text-transform:uppercase;letter-spacing:0;color:inherit}
+.list li span{font-size:13.5px;color:var(--mut);text-align:right;max-width:24ch}
+.list li.on{color:#fff}.list li.on em{color:var(--vi)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-l);margin-top:var(--s-l);width:100%}
+.nums b{display:block;font:300 clamp(64px,8vw,140px)/.9 var(--disp);color:#fff;font-variant-numeric:tabular-nums}
+.nums span{display:block;margin-top:10px;font-size:14px;color:var(--ink2)}.nums small{display:block;font-size:12.5px;color:var(--mut)}
+.team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-m) var(--s-l);margin-top:var(--s-l)}
+.team b{display:block;font:400 var(--t-h3)/1.05 var(--disp);text-transform:uppercase}.team small{color:var(--ink2);font-size:13.5px}
+.contact{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--s-l);width:100%;align-self:flex-end;pointer-events:auto;position:relative}
+.contact::before{content:'';position:absolute;inset:-40px -60px -24px;z-index:-1;pointer-events:none;background:radial-gradient(75% 100% at 32% 88%,rgba(2,3,8,.72),transparent 76%)}
+.contact .mail{font:300 clamp(40px,5.4vw,96px)/.95 var(--disp);text-transform:uppercase;display:block;margin:10px 0 18px}
+.contact div{display:flex;flex-direction:column;gap:8px;font-size:15px}.contact a.k{color:var(--ink2)}.contact a.k:hover{color:#fff}
+.contact .clk{font:300 34px/1 var(--disp);color:var(--vi)}
+.copy{margin-top:var(--s-l);color:var(--mut);font-size:13.5px}
+/* labels pinned to points in the scene */
+#labels{position:fixed;inset:0;z-index:4;pointer-events:none}
+.tag{position:absolute;left:0;top:0;opacity:0;transition:opacity .5s;will-change:transform}
+.tag.on{opacity:1}
+.tag div{transform:translate(14px,-50%);padding:12px 16px;border-radius:14px;background:var(--plate);backdrop-filter:blur(8px);min-width:190px}
+.tag div::before{content:'';position:absolute;left:-14px;top:50%;width:14px;height:1px;background:var(--vi)}
+.tag.l div{transform:translate(calc(-100% - 14px),-50%);text-align:right}.tag.l div::before{left:auto;right:-14px}
+.tag b{display:block;font:400 22px/1.05 var(--disp);text-transform:uppercase;color:#fff}.tag small{display:block;color:var(--ink2);font-size:12.5px;line-height:1.45;margin-top:4px;max-width:30ch}
+.tag em{font:500 10.5px var(--mono);font-style:normal;color:var(--vi)}
+#crawl{position:fixed;inset:0;width:100%;height:100%;z-index:58;pointer-events:none}
+@media (max-width:820px){.chap .fr{padding:90px var(--pad) 84px}.blk,.blk.r{margin:0;text-align:left;align-self:flex-end}.blk.r .lead{margin-left:0}.blk.r .btns{justify-content:flex-start}
+ .nums{grid-template-columns:1fr 1fr}.team{grid-template-columns:1fr}.contact{grid-template-columns:1fr}.list li span{display:none}.tag div{min-width:140px;padding:9px 12px}.tag b{font-size:17px}.tag small{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.chap .fr{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body class="lock">
+<a class="skip" href="#machines">skip to content</a>
+<div id="loader" aria-hidden="true"><canvas id="ldSpider"></canvas><span class="mono">smartavatar · delft</span></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true">
+  <div class="tag" data-anchor="m:0"><div><em>40 km</em><b>heavy equipment</b><small>Cranes and excavators, run from a safe office instead of the cab.</small></div></div>
+  <div class="tag" data-anchor="m:1"><div><em>212 h</em><b>robotics</b><small>The service gets booked before the part actually breaks.</small></div></div>
+  <div class="tag" data-anchor="m:2"><div><em>0 unverified</em><b>agriculture</b><small>Tractors that only take orders they can verify.</small></div></div>
+  <div class="tag" data-anchor="m:3"><div><em>100% logged</em><b>healthcare</b><small>Medical data people can trust, every access written down.</small></div></div>
+  <div class="tag" data-anchor="c:0"><div><em>2023–26</em><b>metacities</b><small>Digital twins of urban life.</small></div></div>
+  <div class="tag" data-anchor="c:1"><div><em>2024–28</em><b>6g-icarus</b><small>6G networks that adapt to their machines.</small></div></div>
+  <div class="tag" data-anchor="c:2"><div><em>2025–29</em><b>isac-newton</b><small>Networks that sense as well as talk.</small></div></div>
+  <div class="tag" data-anchor="c:3"><div><em>2026–29</em><b>referee</b><small>Trust for autonomous systems.</small></div></div>
+  <div class="tag" data-anchor="c:4"><div><em>2026–29</em><b>ecoagent-6g</b><small>AI agents that cut network energy use.</small></div></div>
+  <div class="tag" data-anchor="c:5"><div><em>2027–29</em><b>terahealth</b><small>Terahertz links for connected care.</small></div></div>
+</div>
+<canvas id="crawl" aria-hidden="true"></canvas>
+
+<a class="logo" href="#top" aria-label="SmartAvatar, back to the top"><span><img src="assets/spider-logo.svg" alt=""></span>smartavatar</a>
+<div class="hud mono" aria-hidden="true"><span>chapter <b id="hc">01</b> / 09</span><span id="hn">smartavatar</span><span id="hp">000%</span></div>
+<nav class="dock" aria-label="Chapters"><a href="#machines">machines</a><a href="#trust">trust</a><a href="#platform">platform</a><a href="#research">research</a><a href="#tuliptech">tuliptech</a><a class="cta" href="#contact">book a demo</a></nav>
+
+<main>
+<section class="chap" id="top" data-name="smartavatar" style="--len:200vh"><div class="fr"><div class="blk b">
+  <span class="mono">deep tech · delft, the netherlands</span>
+  <h1>smartavatar</h1>
+  <p class="lead">Live avatars for real machines. Watched, updated and kept safe from anywhere, with nothing trusted by default.</p>
+  <div class="btns"><a class="btn" href="#contact">book a demo <i>→</i></a><a class="btn o" href="#machines">scroll into the web <i>↓</i></a></div>
+</div></div></section>
+
+<section class="chap" id="machines" data-name="machines"><div class="fr"><div class="blk">
+  <span class="mono">02 / machines</span>
+  <h2>every machine, one web.</h2>
+  <p class="lead">Cranes, robots, tractors and hospital systems each get a live avatar. Every strand of the web is one of them, connected and visible.</p>
+</div></div></section>
+
+<section class="chap" id="trust" data-name="zero trust"><div class="fr"><div class="blk r b">
+  <span class="mono">03 / zero trust</span>
+  <h2>nothing is trusted by default.</h2>
+  <p class="lead">Point your light at its face. Every person, service and device proves who it is before anything moves, and every action is written to a tamper-evident ledger.</p>
+</div></div></section>
+
+<section class="chap" id="platform" data-name="platform" style="--len:260vh"><div class="fr"><div class="blk">
+  <span class="mono">04 / platform</span>
+  <h2>five powers.</h2>
+  <ol class="list" id="powers">
+    <li><em>01</em><b>live twin</b><span>a live copy of every machine, updated as it happens</span></li>
+    <li><em>02</em><b>ota updates</b><span>signed software, rolled back by itself if it fails</span></li>
+    <li><em>03</em><b>remote control</b><span>operate from somewhere safer, with little delay</span></li>
+    <li><em>04</em><b>edge ai</b><span>small models on the machine spot wear in time</span></li>
+    <li><em>05</em><b>zero trust</b><span>every command checked and logged on Hyperledger</span></li>
+  </ol>
+</div></div></section>
+
+<section class="chap" id="numbers" data-name="numbers"><div class="fr"><div class="blk b" style="max-width:none;width:100%">
+  <span class="mono">05 / numbers</span>
+  <div class="nums">
+    <div><b data-n="200" data-s="+">0</b><span>publications</span><small>by our CTO</small></div>
+    <div><b data-n="6">0</b><span>EU programmes</span><small>Horizon Europe &amp; CELTIC-NEXT</small></div>
+    <div><b data-n="35" data-s="+">0</b><span>engineers</span><small>across TulipTech</small></div>
+    <div><b data-n="4">0</b><span>countries</span><small>NL · US · BD · TW</small></div>
+  </div>
+</div></div></section>
+
+<section class="chap" id="research" data-name="research"><div class="fr"><div class="blk">
+  <span class="mono">06 / research</span>
+  <h2>six eu programmes.</h2>
+  <p class="lead">Below the web, older work keeps us honest: 6G, digital twins and trusted AI with partners across Europe. Move your light over them.</p>
+</div></div></section>
+
+<section class="chap" id="tuliptech" data-name="tuliptech"><div class="fr"><div class="blk r">
+  <span class="mono">07 / a smartavatar b.v. company</span>
+  <h2>need it built? tuliptech.</h2>
+  <p class="lead">TulipTech spins the software: custom SaaS, AI mobile apps, generative AI platforms and agents, from first prototype to production.</p>
+  <div class="btns"><a class="btn" href="https://www.tuliptech.nl/" target="_blank" rel="noopener">visit tuliptech <i>↗</i></a></div>
+</div></div></section>
+
+<section class="chap" id="team" data-name="team"><div class="fr"><div class="blk b">
+  <span class="mono">08 / team</span>
+  <h2>who we are.</h2>
+  <div class="team">
+    <div><b>Dr. Ir. Neeli Prasad</b><small>Chief Executive Officer</small></div>
+    <div><b>Prof. Albena Mihovska</b><small>Chief Technology Officer</small></div>
+    <div><b>Mahbubul Alam</b><small>Chairman</small></div>
+    <div><b>Afran Sarkar</b><small>Technical Manager</small></div>
+  </div>
+</div></div></section>
+
+<section class="chap" id="contact" data-name="contact" style="--len:150vh"><div class="fr"><div class="contact">
+  <div><span class="mono" style="color:var(--vi)">09 / contact</span><a class="mail" href="mailto:info@smartavatar.nl">info@smartavatar.nl</a><div class="btns" style="margin-top:0"><button class="btn o" id="copy" type="button">copy email <i>⧉</i></button></div></div>
+  <div><span class="mono">delft · hq</span><span class="clk" data-tz="Europe/Amsterdam">--:--</span><span class="mono" style="margin-top:10px">mountain view</span><span class="clk" data-tz="America/Los_Angeles">--:--</span></div>
+  <div><span class="mono">elsewhere</span><a class="k" href="https://www.tuliptech.nl/" target="_blank" rel="noopener">TulipTech ↗</a><a class="k" href="https://www.linkedin.com/company/smartavatar/" target="_blank" rel="noopener">LinkedIn ↗</a><a class="k" href="https://www.youtube.com/@SmartAvatarBV-TulipTech" target="_blank" rel="noopener">YouTube ↗</a><a class="k" href="https://www.smartavatar.nl/privacy-policy" target="_blank" rel="noopener">Privacy</a><p class="copy">© 2026 SmartAvatar B.V.</p></div>
+</div></div></section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.15/dist/lenis.min.js"></script>
+<script>
+(()=>{
+gsap.registerPlugin(ScrollTrigger);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cl=v=>Math.max(0,Math.min(1,v));
+window.LD={p:0};window.STAGE={c:0,l:0};
+
+/* chapter state: which chapter, how far through it; drives the stage, the HUD, the dock and the copy fades */
+const CH=[...document.querySelectorAll('.chap')],hc=document.getElementById('hc'),hn=document.getElementById('hn'),hp=document.getElementById('hp'),dock=[...document.querySelectorAll('.dock a:not(.cta)')],dockIds=dock.map(a=>a.getAttribute('href').slice(1)),cta=document.querySelector('.dock .cta'),pw=[...document.querySelectorAll('#powers li')];
+function update(){const y=scrollY+innerHeight*.5;let c=0;for(let i=0;i<CH.length;i++)if(CH[i].offsetTop<=y)c=i;const el=CH[c],l=cl((scrollY-el.offsetTop)/Math.max(1,el.offsetHeight-innerHeight));
+ window.STAGE={c,l};CH.forEach((ch,i)=>{const li=cl((scrollY-ch.offsetTop)/Math.max(1,ch.offsetHeight-innerHeight));const o=i===c?Math.min(cl((li+.02)/.12),cl((1-li)/.14)):0;ch.style.setProperty('--o',(c===0&&i===0)?Math.max(o,li<.1?1:o):o);});
+ hc.textContent=String(c+1).padStart(2,'0');hn.textContent=el.dataset.name;const tot=document.documentElement.scrollHeight-innerHeight;hp.textContent=String(Math.round(scrollY/Math.max(1,tot)*100)).padStart(3,'0')+'%';
+ let di=-1;if(el.id!=='contact')for(let i=0;i<=c;i++){const k=dockIds.indexOf(CH[i].id);if(k>=0)di=k;}dock.forEach((a,i)=>a.classList.toggle('on',i===di));cta.classList.toggle('on',el.id==='contact');if(el.id==='platform'){const k=Math.min(pw.length-1,Math.floor(l*pw.length));pw.forEach((p,i)=>p.classList.toggle('on',i===k));}}
+
+/* clocks + copy */
+const clk=()=>document.querySelectorAll('.clk').forEach(e=>{e.textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:e.dataset.tz}).format(new Date());});clk();setInterval(clk,15000);
+document.getElementById('copy').addEventListener('click',e=>{const b=e.currentTarget;const done=()=>{b.firstChild.textContent='copied ';setTimeout(()=>b.firstChild.textContent='copy email ',1600);};(navigator.clipboard?navigator.clipboard.writeText('info@smartavatar.nl'):Promise.reject()).then(done,done);});
+
+function intro(){const fast=RM||/[?&]skip/.test(location.search);
+ const go=()=>gsap.timeline().to(window.LD,{p:1,duration:fast?.01:3.2,ease:'none'}).to('#loader',{opacity:0,duration:fast?.01:.6,onComplete:()=>{document.getElementById('loader').remove();document.body.classList.remove('lock');start();}},fast?'>':'-=.5');
+ if(window.SPIDER_READY||fast)go();else{let d=false;const once=()=>{if(d)return;d=true;go();};addEventListener('spider-ready',once);setTimeout(once,5000);}}
+function start(){
+ let lenis=null;if(!RM&&window.Lenis){lenis=new Lenis({duration:1.15,smoothWheel:true,autoRaf:false});gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);lenis.on('scroll',()=>{ScrollTrigger.update();update();});}
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);update();
+ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');const el=id.length>1&&document.querySelector(id);if(!el)return;e.preventDefault();const y=el.offsetTop+(id==='#top'?0:innerHeight*.35);lenis?lenis.scrollTo(y,{duration:1.8}):scrollTo(0,y);}));
+ if(!RM)gsap.from('#top .blk > *',{opacity:0,y:30,filter:'blur(8px)',stagger:.12,duration:1.2,delay:.3,ease:'power3.out'});
+ document.querySelectorAll('.nums b').forEach(b=>{const n=+b.dataset.n,s=b.dataset.s||'',o={v:0};ScrollTrigger.create({trigger:'#numbers',start:'top 40%',once:true,onEnter:()=>gsap.to(o,{v:n,duration:RM?0:1.8,ease:'power3.out',onUpdate:()=>b.textContent=Math.round(o.v)+s})});});
+}
+Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(intro);
+})();
+</script>
+<script type="module" src="js/spider.js?v=20261201a"></script>
+</body>
+</html>
